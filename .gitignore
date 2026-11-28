@@ -1,0 +1,4 @@
+node_modules/
+data/test-family-bank.db
+data/.device.lock
+*.log

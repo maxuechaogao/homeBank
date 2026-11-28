@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>家庭银行系统</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>家庭银行</h1>
+  <span class="tag" id="identity">未登录</span>
+  <div class="meta">
+    <label style="color:#fff;min-width:auto">端模式</label>
+    <select id="deviceMode">
+      <option value="web">Web 端（全功能）</option>
+      <option value="tv">华为电视端（仅个人业务）</option>
+    </select>
+    本体 <span id="version">—</span>
+  </div>
+</header>
+<div class="layout">
+  <nav id="nav"></nav>
+  <main>
+    <!-- 开户 -->
+    <section class="page" id="page-open_account">
+      <div class="card"><h2>开户</h2>
+        <div class="row"><label>姓名（账号）</label><input id="open_account_login_name"></div>
+        <div class="row"><label>密码</label><input id="open_account_password" type="password"></div>
+        <button class="primary" onclick="doOpenAccount()">开户</button>
+        <div class="msg" id="msg-open_account"></div>
+        <p class="hint">账号即姓名，全局唯一，不允许重名、不允许一人多账户。密码由后台管理员重置。</p>
+      </div>
+    </section>
+
+    <!-- 个人登录 -->
+    <section class="page" id="page-login_personal">
+      <div class="card"><h2>个人登录</h2>
+        <div class="row"><label>姓名（账号）</label><input id="login_personal_login_name"></div>
+        <div class="row"><label>密码</label><input id="login_personal_password" type="password"></div>
+        <button class="primary" onclick="doLoginPersonal()">登录</button>
+        <div class="msg" id="msg-login_personal"></div>
+      </div>
+    </section>
+
+    <!-- 账户变动 -->
+    <section class="page" id="page-view_account_activity">
+      <div class="card"><h2>账户变动</h2>
+        <div class="amount" id="activity_display">0.00000</div>
+        <div class="hint">账户总额（每秒跳动，精确到小数点后 5 位，随收益持续增长）</div>
+        <div class="stat">
+          <div><span>本金总额</span><b id="activity_principal">0</b></div>
+          <div><span>累计额外收益</span><b id="activity_yield">0</b></div>
+          <div><span>本周期进度</span><b id="activity_progress">0%</b></div>
+        </div>
+        <div class="progress"><i id="activity_bar"></i></div>
+        <div class="msg" id="msg-view_account_activity"></div>
+        <div id="activity_tables"></div>
+      </div>
+    </section>
+
+    <!-- 存款 -->
+    <section class="page" id="page-deposit_fund">
+      <div class="card"><h2>存款</h2>
+        <div class="row"><label>归属账户</label><input id="deposit_fund_owner" ></div>
+        <div class="row"><label>存款金额</label><input id="deposit_fund_amount" type="number" step="0.00001"></div>
+        <button class="primary" onclick="doDeposit()">存款</button>
+        <div class="msg" id="msg-deposit_fund"></div>
+      </div>
+    </section>
+
+    <!-- 取款 -->
+    <section class="page" id="page-withdraw_fund">
+      <div class="card"><h2>取款</h2>
+        <div class="row"><label>归属账户</label><input id="withdraw_fund_owner"></div>
+        <div class="row"><label>取款金额</label><input id="withdraw_fund_amount" type="number" step="0.00001"></div>
+        <button class="primary" onclick="doWithdraw()">取款</button>
+        <div class="msg" id="msg-withdraw_fund"></div>
+      </div>
+    </section>
+
+    <!-- 支出 -->
+    <section class="page" id="page-record_expense">
+      <div class="card"><h2>记录支出</h2>
+        <div class="row"><label>归属账户</label><input id="expense_owner"></div>
+        <div class="row"><label>支出金额</label><input id="expense_amount" type="number" step="0.00001"></div>
+        <div class="row"><label>支出时间</label><input id="expense_occurred_at" type="datetime-local"></div>
+        <button class="primary" onclick="doExpense()">记录支出</button>
+        <div class="msg" id="msg-record_expense"></div>
+        <p class="hint">支出仅记录时间与金额，不支持修改/删除；支出会减少本金总额，从而影响下一周期收益。</p>
+      </div>
+    </section>
+
+    <!-- 收益预估 -->
+    <section class="page" id="page-estimate_yield">
+      <div class="card"><h2>收益预估</h2>
+        <div class="row"><label>归属账户</label><input id="estimate_owner"></div>
+        <div class="row"><label>目标天数</label><input id="estimate_days" type="number" step="1"></div>
+        <button class="primary" onclick="doEstimate()">预估</button>
+        <div class="msg" id="msg-estimate_yield"></div>
+        <div class="stat" id="estimate_result" style="display:none">
+          <div><span>对应周期数</span><b id="estimate_cycles">0</b></div>
+          <div><span>可获得的额外钱</span><b id="estimate_extra">0</b></div>
+        </div>
+        <p class="hint">目标天数须 &gt;0 且 &lt;1亿；只统计满足完整周期的部分，使用当前配置，结果不保存。</p>
+      </div>
+    </section>
+
+    <!-- 管理员登录 -->
+    <section class="page" id="page-login_administrator">
+      <div class="card"><h2>管理员登录</h2>
+        <div class="row"><label>管理密码</label><input id="admin_password" type="password"></div>
+        <button class="primary" onclick="doLoginAdmin()">进入后台</button>
+        <div class="msg" id="msg-login_administrator"></div>
+        <p class="hint">连续 10 次输入错误，管理密码将自动重置为 000000。</p>
+      </div>
+    </section>
+
+    <!-- 收益配置 -->
+    <section class="page" id="page-update_yield_configuration">
+      <div class="card"><h2>收益配置</h2>
+        <div class="row"><label>周期天数</label><input id="config_cycle_days" type="number" step="1"></div>
+        <div class="row"><label>收益百分比</label><input id="config_rate_percent" type="number" step="0.00001"></div>
+        <button class="primary" onclick="doConfig()">保存配置</button>
+        <div class="msg" id="msg-update_yield_configuration"></div>
+        <p class="hint">每满 n 天，按当前本金总额 × x% 结算额外收益，下一周期滚入本金再计息。配置变更后按新配置结算。</p>
+      </div>
+    </section>
+
+    <!-- 账户管理 -->
+    <section class="page" id="page-view_all_account_data">
+      <div class="card"><h2>账户管理</h2>
+        <div class="row"><label>姓名（账号）</label><input id="admin_account_name"></div>
+        <button class="primary" onclick="doViewAll()">查看全部信息</button>
+        <div class="msg" id="msg-view_all_account_data"></div>
+        <div id="admin_account_info"></div>
+        <hr style="margin:24px 0;border:0;border-top:1px solid var(--line)">
+        <h2 style="font-size:16px">修改本金 / 收益 / 重置密码</h2>
+        <div class="row"><label>本金总额</label><input id="admin_principal" type="number" step="0.00001"></div>
+        <div class="row"><label>累计额外收益</label><input id="admin_yield" type="number" step="0.00001"></div>
+        <div class="row"><label>新密码</label><input id="admin_new_password"></div>
+        <div class="row">
+          <button class="primary" onclick="doModifyPrincipal()">改本金</button>
+          <button class="primary" onclick="doModifyYield()">改收益</button>
+          <button class="primary" onclick="doResetPassword()">重置密码</button>
+        </div>
+        <div class="msg" id="msg-admin_ops"></div>
+      </div>
+    </section>
+
+    <!-- 周期结算 -->
+    <section class="page" id="page-settle_yield_cycle">
+      <div class="card"><h2>周期结算</h2>
+        <div class="row"><label>姓名（账号）</label><input id="settle_owner"></div>
+        <button class="primary" onclick="doSettle()">执行结算</button>
+        <div class="msg" id="msg-settle_yield_cycle"></div>
+        <div class="stat" id="settle_result" style="display:none">
+          <div><span>结算金额</span><b id="settle_amount">0</b></div>
+          <div><span>周期序号</span><b id="settle_index">0</b></div>
+        </div>
+        <p class="hint">每满一个周期手动结算一次；额外收益滚入本金，形成复利。</p>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="renderer.js"></script>
+</body>
+</html>
