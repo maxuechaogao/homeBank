@@ -26,7 +26,7 @@ const LABELS = {
   login_personal: ['个人登录', 'i-users'], open_account: ['开户', 'i-users'], login_administrator: ['管理员登录', 'i-cog'],
   view_account_activity: ['账户总览', 'i-home'], deposit_fund: ['办理存款', 'i-in'], withdraw_fund: ['取款', 'i-out'],
   record_expense: ['记支出', 'i-note'], estimate_yield: ['收益预估', 'i-chart'], view_all_account_data: ['账户管理', 'i-users'],
-  update_yield_configuration: ['收益配置', 'i-cog'], settle_yield_cycle: ['周期结算', 'i-refresh'],
+  update_yield_configuration: ['收益配置', 'i-cog'], settle_yield_cycle: ['自动结算', 'i-refresh'],
 };
 const GROUPS = { guest: '账户入口', personal: '我的账户', admin: '管理后台' };
 
@@ -380,6 +380,13 @@ document.addEventListener('keydown', e => {
 (async function init() {
   try {
     $('version').textContent = await api.getOntologyVersion();
+    // 周期到期自动结算完成：提示并刷新账户页（本体 event_id 通道）
+    if (api.onYieldSettlementCompleted) {
+      api.onYieldSettlementCompleted(payload => {
+        toast(`系统已自动结算 ${payload.count} 个到期周期，收益已滚入本金`, true);
+        if (currentRole() !== 'guest') refreshActivity();
+      });
+    }
     refreshIdentity();
     renderNav();
     showPage('login_personal');

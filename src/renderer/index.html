@@ -345,18 +345,29 @@
       </div>
     </section>
 
-    <!-- ============ 管理员：周期结算 ============ -->
+    <!-- ============ 管理员：自动结算 ============ -->
     <section class="page" id="page-settle_yield_cycle">
       <div class="page-head">
-        <div><h1>周期结算</h1><p class="subtitle">为指定账户结算已到期收益，收益将滚入本金</p></div>
+        <div><h1>自动结算</h1><p class="subtitle">系统按存款日期自动结算，收益到期自动滚入本金，无需人工操作</p></div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">i-auto</div>
+        <div class="info-body">
+          <h3>已开启自动结算</h3>
+          <p>每个账户从存款日期起算，每满配置的周期天数，系统会自动结算收益并滚入本金，开启下一周期。应用关闭期间到期的周期，在下次启动时会自动补算，收益只增不减。</p>
+        </div>
       </div>
       <div class="form-card">
+        <div class="form-card-head">
+          <h3>手动补结（可选）</h3>
+          <p class="hint">一般无需使用。仅在需要立即触发某个已到期账户的结算时使用。</p>
+        </div>
         <div class="field">
           <label for="settle_owner">姓名（账号）</label>
           <input id="settle_owner" data-field="account_login_name" placeholder="输入要结算的账户姓名">
         </div>
         <div class="form-actions">
-          <button type="button" class="btn btn-primary" onclick="doSettle()">执行结算</button>
+          <button type="button" class="btn btn-soft" onclick="doSettle()">立即补结已到期周期</button>
         </div>
       </div>
       <div class="result-card" id="settle_result" hidden>

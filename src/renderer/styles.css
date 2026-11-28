@@ -225,6 +225,24 @@ td { font-variant-numeric: tabular-nums; }
 @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
 @keyframes toastOut { to { opacity: 0; transform: translateX(20px); } }
 
+/* ---------- 自动结算说明卡 ---------- */
+.info-card {
+  display: flex; gap: 16px; align-items: flex-start; max-width: 660px;
+  background: linear-gradient(135deg, rgba(47,107,255,.06), rgba(47,107,255,.02));
+  border: 1px solid rgba(47,107,255,.18); border-radius: var(--radius);
+  padding: 20px 22px; margin-bottom: 18px;
+}
+.info-icon {
+  flex: none; width: 40px; height: 40px; border-radius: 11px;
+  background: var(--brand-soft); color: var(--brand-deep);
+  display: grid; place-items: center; font-weight: 700; font-size: 13px;
+}
+.info-body h3 { margin: 0 0 6px; font-size: 15px; }
+.info-body p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.75; }
+.form-card-head { margin-bottom: 16px; }
+.form-card-head h3 { margin: 0 0 4px; font-size: 15px; }
+.form-card-head .hint { margin: 0; color: var(--muted); font-size: 12px; }
+
 /* ---------- 电视大屏模式 ---------- */
 body.tv { --font: 22px; }
 body.tv .app-header { height: 84px; padding: 0 34px; }

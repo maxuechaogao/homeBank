@@ -277,11 +277,20 @@ function settle_yield_cycle({ yield_configuration_id, account_login_name }) {
   assertRule(R.rule_yield_cycle_settlement, !!cycle, '无进行中的收益周期');
   const acct = getAccount(account_login_name);
   assertRule(R.rule_yield_cycle_settlement, !!acct, `账户不存在：${account_login_name || '(空)'}`);
+
+  // 按存款日期（周期起点）判断到期：now >= yield_cycle_started_at + 配置天数
+  const cycleDays = cfg.yield_configuration_cycle_days;
+  assertRule(R.rule_yield_cycle_auto_settlement, cycleDays > 0, '周期天数须 > 0');
+  const startedMs = new Date(cycle.yield_cycle_started_at).getTime();
+  const dueMs = startedMs + cycleDays * 24 * 60 * 60 * 1000;
+  assertRule(R.rule_yield_cycle_auto_settlement, Date.now() >= dueMs, '周期未到期，不能结算');
+
   const amount = acct.account_principal_total * cfg.yield_configuration_rate_percent / 100;
   assertRule(R.rule_yield_non_negative, amount >= 0);
 
   const recId = newId('yield_settlement_record');
-  const settledAt = now();
+  // 结算时刻 = 应到期时刻（而非 now）：保证离线多周期可连续补算，周期起点按存款日期递进
+  const settledAt = new Date(dueMs).toISOString();
   // 状态流转：in_progress → settled（yield_cycle_transition_settle）
   db.exec(`UPDATE yield_cycle SET yield_cycle_state = 'yield_cycle_state_settled' WHERE yield_cycle_id = ?`, [cycle.yield_cycle_id]);
   db.exec(`INSERT INTO yield_settlement_record (
@@ -302,6 +311,28 @@ function settle_yield_cycle({ yield_configuration_id, account_login_name }) {
   };
 }
 
+// 自动结算调度：扫描全部进行中周期，按存款日期推进，循环补算所有已到期周期
+// 复用 settle_yield_cycle（同一 action_id），不是新的业务动作
+function autoSettleDueCycles() {
+  const cfg = getConfiguration();
+  if (!cfg || !(cfg.yield_configuration_cycle_days > 0)) return [];
+  const accounts = db.prepare(`SELECT DISTINCT yield_cycle_owner_account AS acct
+    FROM yield_cycle WHERE yield_cycle_state = 'yield_cycle_state_in_progress'`).all().map(r => r.acct);
+  const settled = [];
+  for (const accountLoginName of accounts) {
+    let guard = 0;
+    while (guard++ < 100000) {
+      const cycle = db.prepare(`SELECT yield_cycle_started_at FROM yield_cycle
+        WHERE yield_cycle_owner_account = ? AND yield_cycle_state = 'yield_cycle_state_in_progress'`).get(accountLoginName);
+      if (!cycle) break;
+      const dueMs = new Date(cycle.yield_cycle_started_at).getTime() + cfg.yield_configuration_cycle_days * 24 * 60 * 60 * 1000;
+      if (Date.now() < dueMs) break;
+      settled.push(settle_yield_cycle({ yield_configuration_id: cfg.yield_configuration_id, account_login_name: accountLoginName }));
+    }
+  }
+  return settled;
+}
+
 const services = {
   open_account, login_personal, login_administrator, deposit_fund, withdraw_fund,
   record_expense, view_account_activity, estimate_yield, reset_account_password,
@@ -317,4 +348,4 @@ const services = {
   if (missing.length || extra.length) throw new Error(`服务与本体行为不一致 缺失:${missing} 多余:${extra}`);
 })();
 
-module.exports = { init, services };
+module.exports = { init, services, autoSettleDueCycles };

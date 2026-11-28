@@ -103,8 +103,14 @@ t('estimate_yield 天数范围校验', () => {
   assert.throws(() => S.estimate_yield({ account_login_name: '张三', yield_estimation_target_days: 100000000 }), /目标天数/);
 });
 
-// 6. 周期结算与复利滚入
-t('settle_yield_cycle 结算并滚入本金', () => {
+// 6. 周期结算与复利滚入（按存款日期到期后才能结算）
+t('settle_yield_cycle 未到期被拒 rule_yield_cycle_auto_settlement', () => {
+  assert.throws(() => S.settle_yield_cycle({ yield_configuration_id: 'yield_configuration_global', account_login_name: '张三' }), /未到期/);
+});
+t('settle_yield_cycle 到期后结算并滚入本金', () => {
+  // 把周期起点回拨到过去，模拟按存款日期已到期
+  const past = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString();
+  db.exec(`UPDATE yield_cycle SET yield_cycle_started_at = ? WHERE yield_cycle_owner_account = '张三' AND yield_cycle_state = 'yield_cycle_state_in_progress'`, [past]);
   const before = db.prepare('SELECT account_principal_total FROM account WHERE account_login_name = ?').get('张三').account_principal_total;
   const r = S.settle_yield_cycle({ yield_configuration_id: 'yield_configuration_global', account_login_name: '张三' });
   const expected = before * 0.1;
@@ -112,6 +118,25 @@ t('settle_yield_cycle 结算并滚入本金', () => {
   const after = db.prepare('SELECT account_principal_total, account_yield_accrued_total FROM account WHERE account_login_name = ?').get('张三');
   assert.equal(Math.round(after.account_principal_total * 100000) / 100000, Math.round((before + expected) * 100000) / 100000);
   assert.equal(Math.round(after.account_yield_accrued_total * 100000) / 100000, Math.round(expected * 100000) / 100000);
+});
+
+// 6b. 自动结算调度：离线期间跨多个周期按存款日期连续补算
+t('autoSettleDueCycles 离线跨 3 个周期自动补算并滚入本金', () => {
+  S.open_account({ account_login_name: '自动结算测试', account_password: 'pw' });
+  S.deposit_fund({ deposit_record_owner_account: '自动结算测试', deposit_record_amount: 100 });
+  // 起点回拨 10 天前（周期 3 天 → 应补算 3 个周期）
+  const past = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString();
+  db.exec(`UPDATE yield_cycle SET yield_cycle_started_at = ? WHERE yield_cycle_owner_account = '自动结算测试' AND yield_cycle_state = 'yield_cycle_state_in_progress'`, [past]);
+  const settled = svc.autoSettleDueCycles();
+  const mine = settled.filter(r => r.yield_settlement_record_owner_account === '自动结算测试');
+  assert.equal(mine.length, 3, `应补算 3 个周期，实际 ${mine.length}`);
+  // 100 → 110 → 121 → 133.1，累计收益 33.1
+  const acct = db.prepare('SELECT account_principal_total, account_yield_accrued_total FROM account WHERE account_login_name = ?').get('自动结算测试');
+  assert.equal(Math.round(acct.account_principal_total * 100000) / 100000, 133.1);
+  assert.equal(Math.round(acct.account_yield_accrued_total * 100000) / 100000, 33.1);
+  // 补算后当前周期起点应已追到最近一个到期时刻，不再重复结算
+  const again = svc.autoSettleDueCycles().filter(r => r.yield_settlement_record_owner_account === '自动结算测试');
+  assert.equal(again.length, 0, '不应重复结算');
 });
 
 // 7. 管理员管理个人数据
