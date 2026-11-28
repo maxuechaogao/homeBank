@@ -31,6 +31,12 @@ function accessContextId() {
   return deviceMode === 'tv' ? 'personal_tv' : 'personal_web';
 }
 
+// 登录类动作在本体中授权于"目标场景"：admin 登录属于 admin_web（未登录时也须用它）
+function contextForAction(actionId) {
+  if (actionId === 'login_administrator') return 'admin_web';
+  return accessContextId();
+}
+
 function renderNav() {
   const role = currentRole();
   let pages = PAGES[role];
@@ -95,7 +101,7 @@ async function call(actionId, params) {
   const payload = {
     ...params,
     session_credential_token: session.session_credential_token,
-    access_context_id: accessContextId(),
+    access_context_id: contextForAction(actionId),
   };
   const res = await api[actionId](payload);
   if (!res.ok) throw new Error(res.error + (res.rule_id ? `（${res.rule_id}）` : ''));
