@@ -110,6 +110,12 @@ async function call(actionId, params) {
 
 function fmt(n) { return Number(n).toFixed(5); }
 
+// 业务动作需要账户归属时，确保已指定账户
+function assertOwner(owner) {
+  if (!owner) throw new Error('请先指定归属账户（登录个人账号或手动填写姓名）');
+  return owner;
+}
+
 // ---- 业务动作 ----
 async function doOpenAccount() {
   try {
@@ -212,8 +218,10 @@ async function doExpense() {
 }
 async function doEstimate() {
   try {
+    const owner = $('estimate_owner').value.trim() || session.session_credential_owner_account;
+    assertOwner(owner);
     const d = await call('estimate_yield', {
-      account_login_name: $('estimate_owner').value.trim(),
+      account_login_name: owner,
       yield_estimation_target_days: Number($('estimate_days').value),
     });
     $('estimate_result').style.display = 'flex';

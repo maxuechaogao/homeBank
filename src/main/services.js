@@ -193,6 +193,7 @@ function view_account_activity({ account_login_name }) {
 // ---------- 7. estimate_yield ----------
 function estimate_yield({ account_login_name, yield_estimation_target_days }) {
   const acct = getAccount(account_login_name);
+  assertRule(R.rule_illegal_value_rejected, !!acct, `账户不存在：${account_login_name || '(空)'}`);
   assertRule(R.rule_estimation_target_days_range, yield_estimation_target_days > 0 && yield_estimation_target_days < 100000000,
     '目标天数须 >0 且 <1亿');
   const cfg = getConfiguration();
@@ -275,6 +276,7 @@ function settle_yield_cycle({ yield_configuration_id, account_login_name }) {
   const cycle = db.prepare(`SELECT * FROM yield_cycle WHERE yield_cycle_owner_account = ? AND yield_cycle_state = 'yield_cycle_state_in_progress'`).get(account_login_name);
   assertRule(R.rule_yield_cycle_settlement, !!cycle, '无进行中的收益周期');
   const acct = getAccount(account_login_name);
+  assertRule(R.rule_yield_cycle_settlement, !!acct, `账户不存在：${account_login_name || '(空)'}`);
   const amount = acct.account_principal_total * cfg.yield_configuration_rate_percent / 100;
   assertRule(R.rule_yield_non_negative, amount >= 0);
 
