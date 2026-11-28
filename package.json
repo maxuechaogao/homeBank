@@ -6,6 +6,8 @@
   "type": "commonjs",
   "scripts": {
     "start": "electron .",
+    "build:mobile": "node scripts/build-mobile.js",
+    "build:harmony": "node scripts/build-harmony.js",
     "test": "node tests/run.js",
     "verify": "node scripts/verify-identifiers.js"
   },

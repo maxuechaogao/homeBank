@@ -1,0 +1,14 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "com.familybank.app",
+  "version": "1.0.0",
+  "description": "家庭银行 - 家庭内部记账模拟应用（鸿蒙原生壳，内嵌 Web 组件加载本地业务包）",
+  "main": "",
+  "author": "family-bank",
+  "license": "Apache-2.0",
+  "dependencies": {},
+  "devDependencies": {
+    "@ohos/hvigor": "5.0.0",
+    "@ohos/hvigor-ohos-plugin": "5.0.0"
+  }
+}

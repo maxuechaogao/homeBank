@@ -2,3 +2,8 @@ node_modules/
 data/test-family-bank.db
 data/.device.lock
 *.log
+# 鸿蒙构建产物（工程源码保留，编译输出忽略）
+harmony/entry/build/
+harmony/node_modules/
+harmony/oh_modules/
+harmony/.hvigor/

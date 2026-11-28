@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#2f6df6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="pwa-icon-192.png">
+  <title>家庭银行 · 我的账户</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="mobile.css">
+</head>
+<body>
+<!-- 图标符号（内联 SVG，无外部依赖） -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M12 21V9m0 0-4 4m4-4 4 4M4 4v3h16V4"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 3h14v18l-7-4-7 4zM8 8h8M8 12h8"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4m0 16h16M8 16v-5m4 5V7m4 9v-8"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M19 5l-3 3M8 16l-3 3"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 5a3 3 0 0 1 0 6m2 9c0-2-1-3.5-3-4.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4m4-4H9"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></symbol>
+</svg>
+
+<header class="app-header">
+  <div class="brand">
+    <span class="brand-mark">¥</span>
+    <div>
+      <div class="brand-name">家庭银行</div>
+      <div class="brand-sub">家庭内部记账 · 安全便捷</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span id="identity" class="identity-badge">未登录</span>
+    <div class="mode-switch" role="group" aria-label="端模式">
+      <button type="button" data-mode="web" class="active" title="电脑端"><svg class="ico"><use href="#i-monitor"/></svg><span>电脑</span></button>
+      <button type="button" data-mode="tv" title="华为电视端"><svg class="ico"><use href="#i-tv"/></svg><span>电视</span></button>
+    </div>
+    <button type="button" id="logoutBtn" class="icon-btn" title="退出登录" hidden><svg class="ico"><use href="#i-logout"/></svg></button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar">
+    <nav id="nav"></nav>
+    <div class="sidebar-foot">本体版本 <span id="version">—</span></div>
+  </aside>
+
+  <main class="content">
+    <!-- ============ 认证：个人登录 ============ -->
+    <section class="page" id="page-login_personal">
+      <div class="auth-wrap">
+        <div class="auth-card">
+          <div class="auth-head">
+            <div class="auth-logo">¥</div>
+            <h1>欢迎回来</h1>
+            <p>登录查看您的账户与每日收益</p>
+          </div>
+          <div class="auth-tabs">
+            <button type="button" class="active" data-auth="login_personal">登录</button>
+            <button type="button" data-auth="open_account">开户</button>
+            <button type="button" data-auth="login_administrator">管理员</button>
+          </div>
+          <div class="auth-body">
+            <div class="field">
+              <label for="login_personal_login_name">姓名（账号）</label>
+              <input id="login_personal_login_name" data-field="account_login_name" placeholder="请输入开户时的姓名" autocomplete="username">
+            </div>
+            <div class="field">
+              <label for="login_personal_password">密码</label>
+              <input id="login_personal_password" data-field="account_password" type="password" placeholder="请输入密码" autocomplete="current-password">
+            </div>
+            <button type="button" class="btn btn-primary btn-block" onclick="doLoginPersonal()">登录</button>
+            <p class="auth-tip">忘记密码？请联系管理员重置</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 认证：开户 ============ -->
+    <section class="page" id="page-open_account">
+      <div class="auth-wrap">
+        <div class="auth-card">
+          <div class="auth-head">
+            <div class="auth-logo">¥</div>
+            <h1>创建账户</h1>
+            <p>姓名即账号，开户后即可使用全部个人业务</p>
+          </div>
+          <div class="auth-tabs">
+            <button type="button" data-auth="login_personal">登录</button>
+            <button type="button" class="active" data-auth="open_account">开户</button>
+            <button type="button" data-auth="login_administrator">管理员</button>
+          </div>
+          <div class="auth-body">
+            <div class="field">
+              <label for="open_account_login_name">姓名（账号）</label>
+              <input id="open_account_login_name" data-field="account_login_name" placeholder="请输入真实姓名" autocomplete="username">
+            </div>
+            <div class="field">
+              <label for="open_account_password">设置密码</label>
+              <input id="open_account_password" data-field="account_password" type="password" placeholder="请设置登录密码" autocomplete="new-password">
+            </div>
+            <button type="button" class="btn btn-primary btn-block" onclick="doOpenAccount()">立即开户</button>
+            <p class="auth-tip">姓名全局唯一，不可重复开户；密码由管理员重置</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 认证：管理员登录 ============ -->
+    <section class="page" id="page-login_administrator">
+      <div class="auth-wrap">
+        <div class="auth-card">
+          <div class="auth-head">
+            <div class="auth-logo admin">管</div>
+            <h1>管理员登录</h1>
+            <p>进入管理后台，办理存款与配置收益规则</p>
+          </div>
+          <div class="auth-tabs">
+            <button type="button" data-auth="login_personal">个人登录</button>
+            <button type="button" data-auth="open_account">开户</button>
+            <button type="button" class="active" data-auth="login_administrator">管理员</button>
+          </div>
+          <div class="auth-body">
+            <div class="field">
+              <label for="admin_password">管理密码</label>
+              <input id="admin_password" data-field="administrator_credential_password" type="password" placeholder="请输入管理密码" autocomplete="current-password">
+            </div>
+            <button type="button" class="btn btn-primary btn-block" onclick="doLoginAdmin()">进入管理后台</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 个人：账户总览 ============ -->
+    <section class="page" id="page-view_account_activity">
+      <div class="page-head">
+        <div>
+          <h1>我的账户</h1>
+          <p class="subtitle">资产实时变动，收益每秒更新</p>
+        </div>
+        <button type="button" class="btn btn-soft" onclick="refreshActivity()">
+          <svg class="ico"><use href="#i-refresh"/></svg>刷新
+        </button>
+      </div>
+
+      <div class="hero-card">
+        <div class="hero-label">账户总额（实时增长）</div>
+        <div class="hero-amount" id="activity_display">0.00000</div>
+        <div class="hero-foot"><span class="live-dot"></span>实时更新 · 精确到小数点后 5 位</div>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric"><span>本金总额</span><b id="activity_principal">0</b></div>
+        <div class="metric"><span>累计额外收益</span><b id="activity_yield">0</b></div>
+        <div class="metric"><span>本周期进度</span><b id="activity_progress">0%</b></div>
+      </div>
+      <div class="progress-wrap"><div class="progress"><i id="activity_bar"></i></div></div>
+
+      <div class="section-title">快捷操作</div>
+      <div class="quick-grid">
+        <button type="button" class="quick" onclick="showPage('withdraw_fund')"><svg class="ico"><use href="#i-out"/></svg><span>取款</span></button>
+        <button type="button" class="quick" onclick="showPage('estimate_yield')"><svg class="ico"><use href="#i-chart"/></svg><span>收益预估</span></button>
+      </div>
+
+      <div class="section-title">收支明细</div>
+      <p class="form-note" style="margin:0 0 12px">系统自动记录的存款、取款、收益结算流水，可按类型与时间筛选。</p>
+      <div class="records-card">
+        <div class="tabs" id="activity_tabs">
+          <button type="button" data-tab="deposit" class="active">存款</button>
+          <button type="button" data-tab="withdrawal">取款</button>
+          <button type="button" data-tab="yield">收益结算</button>
+          <button type="button" data-tab="all">全部明细</button>
+        </div>
+        <div class="filter-bar" id="activity_filter">
+          <label>起始日期 <input type="date" id="activity_date_from"></label>
+          <label>结束日期 <input type="date" id="activity_date_to"></label>
+          <button type="button" class="btn btn-ghost" onclick="clearActivityFilter()">清除筛选</button>
+        </div>
+        <div id="activity_tables"></div>
+      </div>
+    </section>
+
+    <!-- ============ 管理员：收支明细查询筛选 ============ -->
+    <section class="page" id="page-transaction_details">
+      <div class="page-head">
+        <div><h1>收支明细</h1><p class="subtitle">查询筛选任意账户的收支流水日志</p></div>
+      </div>
+      <div class="form-card">
+        <div class="field">
+          <label for="details_owner">姓名（账号）</label>
+          <div class="input-with-btn">
+            <input id="details_owner" data-field="account_login_name" placeholder="输入要查询的账户姓名">
+            <button type="button" class="btn btn-soft" onclick="doQueryDetails()">查询明细</button>
+          </div>
+        </div>
+        <div id="details_owner_hint" class="form-note" style="margin-top:0"></div>
+      </div>
+      <div class="records-card" id="details_card" hidden>
+        <div class="tabs" id="details_tabs">
+          <button type="button" data-tab="deposit" class="active">存款</button>
+          <button type="button" data-tab="withdrawal">取款</button>
+          <button type="button" data-tab="yield">收益结算</button>
+          <button type="button" data-tab="all">全部明细</button>
+        </div>
+        <div class="filter-bar" id="details_filter">
+          <label>起始日期 <input type="date" id="details_date_from"></label>
+          <label>结束日期 <input type="date" id="details_date_to"></label>
+          <button type="button" class="btn btn-ghost" onclick="clearDetailsFilter()">清除筛选</button>
+        </div>
+        <div id="details_tables"></div>
+      </div>
+    </section>
+
+    <!-- ============ 个人：取款 ============ -->
+    <section class="page" id="page-withdraw_fund">
+      <div class="page-head">
+        <div><h1>取款</h1><p class="subtitle">从账户总额中支取，取款会减少下一周期的收益基数</p></div>
+      </div>
+      <div class="form-card">
+        <div class="field">
+          <label for="withdraw_fund_owner">归属账户</label>
+          <input id="withdraw_fund_owner" data-field="withdrawal_record_owner_account" placeholder="姓名（账号）">
+          <small>默认当前登录账户</small>
+        </div>
+        <div class="field">
+          <label for="withdraw_fund_amount">取款金额</label>
+          <div class="input-affix"><input id="withdraw_fund_amount" data-field="withdrawal_record_amount" type="number" step="0.00001" min="0.00001" placeholder="0.00000"><span>元</span></div>
+        </div>
+        <div class="field">
+          <label for="withdraw_fund_remark">备注（可选）</label>
+          <input id="withdraw_fund_remark" data-field="withdrawal_record_remark" maxlength="200" placeholder="例如：日常开销">
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-primary" onclick="doWithdraw()">确认取款</button>
+          <button type="button" class="btn btn-ghost" onclick="showPage('view_account_activity')">返回总览</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 收益：当前生效配置 + 预估同页（配置表单仅管理员可见） ============ -->
+    <section class="page" id="page-estimate_yield">
+      <div class="page-head">
+        <div>
+          <h1 id="yield_page_title">收益预估</h1>
+          <p class="subtitle" id="yield_page_subtitle">查看当前生效规则，预估未来完整周期的额外收益</p>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <div class="info-icon">当前</div>
+        <div class="info-body">
+          <h3>当前生效配置</h3>
+          <div class="result-grid" style="margin-top:10px">
+            <div><span>周期天数</span><b id="active_cycle_days">—</b></div>
+            <div><span>收益百分比</span><b id="active_rate_percent">—</b></div>
+          </div>
+          <p id="active_config_updated" style="margin-top:12px">正在读取当前配置…</p>
+        </div>
+      </div>
+
+      <div class="form-card" id="yield_config_card" hidden>
+        <div class="form-card-head">
+          <h3>修改收益配置</h3>
+          <p class="hint">仅管理员可修改；保存后立即生效，已存存款按新规则结算</p>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label for="config_cycle_days">周期天数</label>
+            <div class="input-affix"><input id="config_cycle_days" data-field="yield_configuration_cycle_days" type="number" step="1" min="1" placeholder="例如 3"><span>天</span></div>
+          </div>
+          <div class="field">
+            <label for="config_rate_percent">收益百分比</label>
+            <div class="input-affix"><input id="config_rate_percent" data-field="yield_configuration_rate_percent" type="number" step="0.00001" min="0" placeholder="例如 10"><span>%</span></div>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-primary" onclick="doConfig()">保存配置</button>
+        </div>
+        <p class="form-note">每满 n 天按当前本金总额 × x% 结算额外收益，下一周期滚入本金形成复利。</p>
+      </div>
+
+      <div class="form-card">
+        <div class="form-card-head">
+          <h3>收益预估</h3>
+          <p class="hint">只统计满足完整周期的部分，结果不保存</p>
+        </div>
+        <div class="field">
+          <label for="estimate_owner">归属账户</label>
+          <input id="estimate_owner" data-field="account_login_name" placeholder="姓名（账号）">
+          <small>默认当前登录账户</small>
+        </div>
+        <div class="field">
+          <label for="estimate_days">目标天数</label>
+          <div class="input-affix"><input id="estimate_days" data-field="yield_estimation_target_days" type="number" step="1" min="1" placeholder="例如 30"><span>天</span></div>
+          <small>须大于 0 且小于 1 亿</small>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-primary" onclick="doEstimate()">开始预估</button>
+          <button type="button" class="btn btn-ghost" onclick="showPage(currentRole() === 'admin' ? 'view_all_account_data' : 'view_account_activity')">返回</button>
+        </div>
+      </div>
+      <div class="result-card" id="estimate_result" hidden>
+        <div class="result-label">预估结果</div>
+        <div class="result-grid">
+          <div><span>满足周期数</span><b id="estimate_cycles">0</b></div>
+          <div><span>可获得的额外钱</span><b class="accent" id="estimate_extra">0</b></div>
+        </div>
+        <p class="form-note">仅统计满足完整周期的部分，结果不保存。</p>
+      </div>
+    </section>
+
+    <!-- ============ 管理员：办理存款 ============ -->
+    <section class="page" id="page-deposit_fund">
+      <div class="page-head">
+        <div><h1>办理存款</h1><p class="subtitle">管理员人工办理，存入指定账户并立即起算收益周期</p></div>
+      </div>
+      <div class="form-card">
+        <div class="field">
+          <label for="deposit_fund_owner">归属账户（姓名）</label>
+          <div class="input-with-btn">
+            <input id="deposit_fund_owner" data-field="deposit_record_owner_account" placeholder="输入账户姓名">
+            <button type="button" class="btn btn-soft" onclick="previewDepositAccount()">查看账户</button>
+          </div>
+          <small id="deposit_preview">办理前可先查看该账户当前本金，避免存错人</small>
+        </div>
+        <div class="field">
+          <label for="deposit_fund_amount">存款金额</label>
+          <div class="input-affix"><input id="deposit_fund_amount" data-field="deposit_record_amount" type="number" step="0.00001" min="0.00001" placeholder="0.00000"><span>元</span></div>
+        </div>
+        <div class="field">
+          <label for="deposit_fund_remark">备注（可选）</label>
+          <input id="deposit_fund_remark" data-field="deposit_record_remark" maxlength="200" placeholder="例如：春节红包">
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-primary" onclick="doDeposit()">确认存入</button>
+          <button type="button" class="btn btn-ghost" onclick="showPage('view_all_account_data')">返回控制台</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 管理员：账户管理 ============ -->
+    <section class="page" id="page-view_all_account_data">
+      <div class="page-head">
+        <div><h1>账户管理</h1><p class="subtitle">查看并管理任意个人账户的本金、收益与密码</p></div>
+      </div>
+      <div class="form-card">
+        <div class="field">
+          <label for="admin_account_name">姓名（账号）</label>
+          <div class="input-with-btn">
+            <input id="admin_account_name" data-field="account_login_name" placeholder="输入要管理的账户姓名">
+            <button type="button" class="btn btn-soft" onclick="doViewAll()">查询账户</button>
+          </div>
+        </div>
+        <div id="admin_account_info"></div>
+        <div class="divider"></div>
+        <div class="subhead">修改账户信息</div>
+        <div class="field-grid">
+          <div class="field">
+            <label for="admin_principal">本金总额</label>
+            <input id="admin_principal" data-field="account_principal_total" type="number" step="0.00001">
+          </div>
+          <div class="field">
+            <label for="admin_yield">累计额外收益</label>
+            <input id="admin_yield" data-field="account_yield_accrued_total" type="number" step="0.00001">
+          </div>
+          <div class="field">
+            <label for="admin_new_password">重置为新密码</label>
+            <input id="admin_new_password" data-field="account_password" type="password" placeholder="留空则不修改">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-primary" onclick="doModifyPrincipal()">保存本金</button>
+          <button type="button" class="btn btn-soft" onclick="doModifyYield()">保存收益</button>
+          <button type="button" class="btn btn-ghost" onclick="doResetPassword()">重置密码</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 管理员：自动结算 ============ -->
+    <section class="page" id="page-settle_yield_cycle">
+      <div class="page-head">
+        <div><h1>自动结算</h1><p class="subtitle">系统按存款日期自动结算，收益到期自动滚入本金，无需人工操作</p></div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">i-auto</div>
+        <div class="info-body">
+          <h3>已开启自动结算</h3>
+          <p>每个账户从存款日期起算，每满配置的周期天数，系统会自动结算收益并滚入本金，开启下一周期。应用关闭期间到期的周期，在下次启动时会自动补算，收益只增不减。</p>
+        </div>
+      </div>
+      <div class="form-card">
+        <div class="form-card-head">
+          <h3>手动补结（可选）</h3>
+          <p class="hint">一般无需使用。仅在需要立即触发某个已到期账户的结算时使用。</p>
+        </div>
+        <div class="field">
+          <label for="settle_owner">姓名（账号）</label>
+          <input id="settle_owner" data-field="account_login_name" placeholder="输入要结算的账户姓名">
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-soft" onclick="doSettle()">立即补结已到期周期</button>
+        </div>
+      </div>
+      <div class="result-card" id="settle_result" hidden>
+        <div class="result-label">结算结果</div>
+        <div class="result-grid">
+          <div><span>结算金额</span><b class="accent" id="settle_amount">0</b></div>
+          <div><span>周期序号</span><b id="settle_index">0</b></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Toast 通知 -->
+<div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+<script src="ontology-data.js"></script>
+<script src="browser-api.js"></script>
+<script src="renderer.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>

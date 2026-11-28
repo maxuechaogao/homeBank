@@ -1,0 +1,6 @@
+{
+  "string": [
+    { "name": "app_name", "value": "家庭银行" },
+    { "name": "app_description", "value": "家庭内部记账模拟应用" }
+  ]
+}

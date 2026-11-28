@@ -1,0 +1,8 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "家庭银行主模块" },
+    { "name": "EntryAbility_desc", "value": "家庭银行入口" },
+    { "name": "app_name", "value": "家庭银行" },
+    { "name": "index_message", "value": "家庭银行" }
+  ]
+}

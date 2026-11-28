@@ -1,0 +1,72 @@
+/* 安卓手机适配：顶部导航横滑，内容单列，表格可横向滚动 */
+@media (max-width: 720px) {
+  :root { --font: 14px; }
+  html, body { min-height: 100%; }
+
+  .app-header {
+    height: auto;
+    min-height: 58px;
+    padding: 9px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .brand-mark { width: 32px; height: 32px; font-size: 19px; border-radius: 9px; }
+  .brand-name { font-size: 15px; }
+  .brand-sub, .mode-switch { display: none; }
+  .header-right { gap: 8px; }
+  .identity-badge { padding: 5px 10px; font-size: 12px; }
+
+  .shell { flex-direction: column; min-height: calc(100dvh - 58px); }
+  .sidebar {
+    width: 100%;
+    padding: 7px 9px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .sidebar nav { display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .sidebar nav::-webkit-scrollbar { height: 0; }
+  .nav-group, .sidebar-foot { display: none; }
+  .nav-item {
+    width: auto;
+    flex: none;
+    margin: 0;
+    padding: 9px 12px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .nav-item .ico { width: 16px; height: 16px; }
+
+  .content { padding: 18px 13px 60px; max-width: none; }
+  .page-head { margin-bottom: 16px; }
+  .page-head h1 { font-size: 20px; }
+  .subtitle { font-size: 12px; line-height: 1.5; }
+
+  .auth-card { padding: 22px 20px; border-radius: 14px; }
+  .auth-wrap { padding: 12px 0 24px; }
+  .form-card, .info-card, .result-card, .records-card { padding: 17px 16px; border-radius: 14px; }
+  .info-card { gap: 12px; }
+  .info-icon { width: 34px; height: 34px; }
+  .result-grid { gap: 22px; }
+  .result-grid b { font-size: 22px; }
+
+  .field-grid { grid-template-columns: 1fr; gap: 0; }
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .metric { padding: 12px; }
+  .metric b { font-size: 16px; }
+  .quick-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .quick { padding: 12px 6px; font-size: 12px; }
+
+  .hero-card { padding: 22px 18px; }
+  .hero-amount { font-size: 32px; }
+  .filter-bar { flex-direction: column; align-items: stretch; gap: 9px; }
+  .filter-bar label { width: 100%; }
+  .filter-bar input { width: 100%; }
+  .records-body { overflow-x: auto; }
+  table { min-width: 520px; }
+  th, td { padding: 9px 8px; font-size: 12px; }
+
+  .btn { padding: 11px 15px; font-size: 13px; }
+  .form-actions { gap: 9px; }
+  .toast-root { top: 12px; right: 12px; left: 12px; }
+  .toast { min-width: 0; max-width: none; }
+}
