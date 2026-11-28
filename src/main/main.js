@@ -17,6 +17,8 @@ function createWindow() {
       preload: path.join(__dirname, '../preload/preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      // preload 需 require 本体加载器（依赖 js-yaml），沙箱模式下无法加载 node_modules
+      sandbox: false,
     },
   });
   win.loadFile(path.join(__dirname, '../renderer/index.html'));
