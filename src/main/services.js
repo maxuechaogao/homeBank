@@ -130,23 +130,7 @@ function withdraw_fund({ withdrawal_record_owner_account, withdrawal_record_amou
   return { withdrawal_record_id: id, withdrawal_record_amount, withdrawal_record_created_at: created, withdrawal_record_owner_account };
 }
 
-// ---------- 5. record_expense ----------
-function record_expense({ expense_record_owner_account, expense_record_amount, expense_record_occurred_at }) {
-  assertRule(R.rule_illegal_value_rejected, expense_record_amount > 0, '支出金额必须 > 0');
-  const acct = getAccount(expense_record_owner_account);
-  assertRule(R.rule_expense_reduces_total, !!acct && expense_record_amount <= acct.account_principal_total, '支出金额超出本金总额');
-  const occurred = expense_record_occurred_at || now();
-  const id = newId('expense_record');
-  db.exec(`INSERT INTO expense_record (expense_record_id, expense_record_amount, expense_record_occurred_at, expense_record_owner_account)
-    VALUES (?, ?, ?, ?)`, [id, expense_record_amount, occurred, expense_record_owner_account]);
-  db.exec(`UPDATE account SET account_principal_total = account_principal_total - ? WHERE account_login_name = ?`,
-    [expense_record_amount, expense_record_owner_account]);
-  assertRule(R.rule_expense_immutable, true); // 不支持修改/删除：服务层不提供该操作
-  logEvent(E.expense_recorded_event, ROLE.role_personal_account_holder);
-  return { expense_record_id: id, expense_record_amount, expense_record_occurred_at: occurred, expense_record_owner_account };
-}
-
-// ---------- 6. view_account_activity ----------
+// ---------- 5. view_account_activity ----------
 function view_account_activity({ account_login_name }) {
   const acct = getAccount(account_login_name);
   assertRule(R.rule_personal_login_credential, !!acct, '账户不存在');
@@ -181,9 +165,6 @@ function view_account_activity({ account_login_name }) {
     })),
     withdrawal_record: list('withdrawal_record').map(r => ({
       withdrawal_record_amount: r.withdrawal_record_amount, withdrawal_record_created_at: r.withdrawal_record_created_at,
-    })),
-    expense_record: list('expense_record').map(r => ({
-      expense_record_amount: r.expense_record_amount, expense_record_occurred_at: r.expense_record_occurred_at,
     })),
     yield_settlement_record: db.prepare(`SELECT yield_settlement_record_amount, yield_settlement_record_settled_at
       FROM yield_settlement_record WHERE yield_settlement_record_owner_account = ? ORDER BY rowid`).all(account_login_name),
@@ -335,7 +316,7 @@ function autoSettleDueCycles() {
 
 const services = {
   open_account, login_personal, login_administrator, deposit_fund, withdraw_fund,
-  record_expense, view_account_activity, estimate_yield, reset_account_password,
+  view_account_activity, estimate_yield, reset_account_password,
   update_yield_configuration, modify_account_principal_total, modify_account_yield,
   view_all_account_data, settle_yield_cycle,
 };

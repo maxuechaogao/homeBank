@@ -163,18 +163,55 @@
       <div class="section-title">快捷操作</div>
       <div class="quick-grid">
         <button type="button" class="quick" onclick="showPage('withdraw_fund')"><svg class="ico"><use href="#i-out"/></svg><span>取款</span></button>
-        <button type="button" class="quick" onclick="showPage('record_expense')"><svg class="ico"><use href="#i-note"/></svg><span>记支出</span></button>
         <button type="button" class="quick" onclick="showPage('estimate_yield')"><svg class="ico"><use href="#i-chart"/></svg><span>收益预估</span></button>
       </div>
 
+      <div class="section-title">收支明细</div>
+      <p class="form-note" style="margin:0 0 12px">系统自动记录的存款、取款、收益结算流水，可按类型与时间筛选。</p>
       <div class="records-card">
         <div class="tabs" id="activity_tabs">
           <button type="button" data-tab="deposit" class="active">存款</button>
           <button type="button" data-tab="withdrawal">取款</button>
-          <button type="button" data-tab="expense">支出</button>
           <button type="button" data-tab="yield">收益结算</button>
+          <button type="button" data-tab="all">全部明细</button>
+        </div>
+        <div class="filter-bar" id="activity_filter">
+          <label>起始日期 <input type="date" id="activity_date_from"></label>
+          <label>结束日期 <input type="date" id="activity_date_to"></label>
+          <button type="button" class="btn btn-ghost" onclick="clearActivityFilter()">清除筛选</button>
         </div>
         <div id="activity_tables"></div>
+      </div>
+    </section>
+
+    <!-- ============ 管理员：收支明细查询筛选 ============ -->
+    <section class="page" id="page-transaction_details">
+      <div class="page-head">
+        <div><h1>收支明细</h1><p class="subtitle">查询筛选任意账户的收支流水日志</p></div>
+      </div>
+      <div class="form-card">
+        <div class="field">
+          <label for="details_owner">姓名（账号）</label>
+          <div class="input-with-btn">
+            <input id="details_owner" data-field="account_login_name" placeholder="输入要查询的账户姓名">
+            <button type="button" class="btn btn-soft" onclick="doQueryDetails()">查询明细</button>
+          </div>
+        </div>
+        <div id="details_owner_hint" class="form-note" style="margin-top:0"></div>
+      </div>
+      <div class="records-card" id="details_card" hidden>
+        <div class="tabs" id="details_tabs">
+          <button type="button" data-tab="deposit" class="active">存款</button>
+          <button type="button" data-tab="withdrawal">取款</button>
+          <button type="button" data-tab="yield">收益结算</button>
+          <button type="button" data-tab="all">全部明细</button>
+        </div>
+        <div class="filter-bar" id="details_filter">
+          <label>起始日期 <input type="date" id="details_date_from"></label>
+          <label>结束日期 <input type="date" id="details_date_to"></label>
+          <button type="button" class="btn btn-ghost" onclick="clearDetailsFilter()">清除筛选</button>
+        </div>
+        <div id="details_tables"></div>
       </div>
     </section>
 
@@ -201,33 +238,6 @@
     </section>
 
     <!-- ============ 个人：记支出 ============ -->
-    <section class="page" id="page-record_expense">
-      <div class="page-head">
-        <div><h1>记录支出</h1><p class="subtitle">仅记录时间与金额，支出会减少总额并影响下一周期收益</p></div>
-      </div>
-      <div class="form-card">
-        <div class="field">
-          <label for="expense_owner">归属账户</label>
-          <input id="expense_owner" data-field="expense_record_owner_account" placeholder="姓名（账号）">
-          <small>默认当前登录账户</small>
-        </div>
-        <div class="field">
-          <label for="expense_amount">支出金额</label>
-          <div class="input-affix"><input id="expense_amount" data-field="expense_record_amount" type="number" step="0.00001" min="0.00001" placeholder="0.00000"><span>元</span></div>
-        </div>
-        <div class="field">
-          <label for="expense_occurred_at">支出时间</label>
-          <input id="expense_occurred_at" data-field="expense_record_occurred_at" type="datetime-local">
-          <small>留空则使用当前时间</small>
-        </div>
-        <div class="form-actions">
-          <button type="button" class="btn btn-primary" onclick="doExpense()">保存支出</button>
-          <button type="button" class="btn btn-ghost" onclick="showPage('view_account_activity')">返回总览</button>
-        </div>
-        <p class="form-note">支出记录一经保存不支持修改或删除，请确认后提交。</p>
-      </div>
-    </section>
-
     <!-- ============ 个人：收益预估 ============ -->
     <section class="page" id="page-estimate_yield">
       <div class="page-head">

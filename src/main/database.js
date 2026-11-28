@@ -95,6 +95,14 @@ function openDatabase() {
 function initialize(db) {
   const ddl = buildSchema();
   for (const sql of ddl) db.exec(sql);
+  // 本体已删除的对象：清理旧库中的遗留表（幂等，新库无此表不影响）
+  // 本体 v1.4.0 移除 expense_record（原"记支出"独立功能）
+  const tableNames = db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table'`).all().map(r => r.name);
+  const ontologyTables = new Set(onto.ontology.object_model
+    .filter(o => o.persistence !== false).map(o => o.object_id));
+  for (const name of tableNames) {
+    if (!ontologyTables.has(name)) { db.exec(`DROP TABLE IF EXISTS "${name}"`); }
+  }
   seedSingletons(db);
   return ddl;
 }

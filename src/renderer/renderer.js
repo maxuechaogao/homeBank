@@ -14,19 +14,21 @@ let session = {
 let deviceMode = 'web';
 let activityTimer = null;
 let activeRecordTab = 'deposit';
+let activeDetailsTab = 'deposit';
 
-// 页面清单：个人端已移除存款（本体 v1.2.0 显式 deny）
+// 页面清单：个人端已移除存款（本体 v1.2.0 显式 deny）；本体 v1.4.0 移除记支出
 const PAGES = {
   guest: ['login_personal', 'open_account', 'login_administrator'],
-  personal: ['view_account_activity', 'withdraw_fund', 'record_expense', 'estimate_yield'],
-  admin: ['view_all_account_data', 'deposit_fund', 'update_yield_configuration', 'settle_yield_cycle',
-          'withdraw_fund', 'record_expense', 'estimate_yield'],
+  personal: ['view_account_activity', 'withdraw_fund', 'estimate_yield'],
+  admin: ['view_all_account_data', 'transaction_details', 'deposit_fund', 'update_yield_configuration', 'settle_yield_cycle',
+          'withdraw_fund', 'estimate_yield'],
 };
 const LABELS = {
   login_personal: ['个人登录', 'i-users'], open_account: ['开户', 'i-users'], login_administrator: ['管理员登录', 'i-cog'],
   view_account_activity: ['账户总览', 'i-home'], deposit_fund: ['办理存款', 'i-in'], withdraw_fund: ['取款', 'i-out'],
-  record_expense: ['记支出', 'i-note'], estimate_yield: ['收益预估', 'i-chart'], view_all_account_data: ['账户管理', 'i-users'],
+  estimate_yield: ['收益预估', 'i-chart'], view_all_account_data: ['账户管理', 'i-users'],
   update_yield_configuration: ['收益配置', 'i-cog'], settle_yield_cycle: ['自动结算', 'i-refresh'],
+  transaction_details: ['收支明细', 'i-note'],
 };
 const GROUPS = { guest: '账户入口', personal: '我的账户', admin: '管理后台' };
 
@@ -200,22 +202,80 @@ async function refreshActivity() {
     notify(e);
   }
 }
-function renderTables(d) {
-  const defs = {
-    deposit: ['存款明细', d.deposit_record, [['deposit_record_amount', '存款金额'], ['deposit_record_created_at', '存款时间']]],
-    withdrawal: ['取款明细', d.withdrawal_record, [['withdrawal_record_amount', '取款金额'], ['withdrawal_record_created_at', '取款时间']]],
-    expense: ['支出明细', d.expense_record, [['expense_record_amount', '支出金额'], ['expense_record_occurred_at', '支出时间']]],
-    yield: ['收益结算', d.yield_settlement_record, [['yield_settlement_record_amount', '结算金额'], ['yield_settlement_record_settled_at', '结算时间']]],
+// 收支明细日志：三类系统自动记录（存款 / 取款 / 收益结算）
+const DETAIL_DEFS = {
+  deposit: { label: '存款', amount_field: 'deposit_record_amount', time_field: 'deposit_record_created_at', list: 'deposit_record' },
+  withdrawal: { label: '取款', amount_field: 'withdrawal_record_amount', time_field: 'withdrawal_record_created_at', list: 'withdrawal_record' },
+  yield: { label: '收益结算', amount_field: 'yield_settlement_record_amount', time_field: 'yield_settlement_record_settled_at', list: 'yield_settlement_record' },
+};
+function detailRows(d, tab, from, to) {
+  const inRange = ts => {
+    if (!ts) return false;
+    const day = String(ts).slice(0, 10);
+    return (!from || day >= from) && (!to || day <= to);
   };
-  const [title, arr, cols] = defs[activeRecordTab];
-  const host = $('activity_tables');
-  if (!arr || !arr.length) {
-    host.innerHTML = `<div class="records-body"><div class="empty">暂无${title}记录</div></div>`;
+  const keys = tab === 'all' ? Object.keys(DETAIL_DEFS) : [tab];
+  const rows = [];
+  for (const k of keys) {
+    const def = DETAIL_DEFS[k];
+    for (const r of (d[def.list] || [])) {
+      if (!inRange(r[def.time_field])) continue;
+      rows.push({ detail_type: def.label, detail_amount_field: def.amount_field, detail_time_field: def.time_field,
+        [def.amount_field]: r[def.amount_field], [def.time_field]: r[def.time_field] });
+    }
+  }
+  rows.sort((a, b) => String(b[b.detail_time_field]).localeCompare(String(a[a.detail_time_field])));
+  return rows;
+}
+function renderDetailInto(host, rows, title) {
+  if (!rows.length) {
+    host.innerHTML = `<div class="records-body"><div class="empty">暂无${title}记录（或不符合筛选条件）</div></div>`;
     return;
   }
-  const head = cols.map(c => `<th>${c[1]}</th>`).join('');
-  const body = arr.map(r => `<tr>${cols.map(c => `<td>${fmt(r[c[0]])}</td>`).join('')}</tr>`).join('');
-  host.innerHTML = `<div class="records-body"><h3>${title}</h3><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  const body = rows.map(r => {
+    const ts = r[r.detail_time_field];
+    return `<tr><td>${r.detail_type}</td><td>${fmt(r[r.detail_amount_field])}</td><td>${ts ? new Date(ts).toLocaleString('zh-CN') : '—'}</td></tr>`;
+  }).join('');
+  host.innerHTML = `<div class="records-body"><table><thead><tr><th>类型</th><th>金额（元）</th><th>时间</th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function renderTables(d) {
+  const from = $('activity_date_from').value;
+  const to = $('activity_date_to').value;
+  const tab = activeRecordTab;
+  const title = tab === 'all' ? '收支明细' : `${DETAIL_DEFS[tab].label}明细`;
+  renderDetailInto($('activity_tables'), detailRows(d, tab, from, to), title);
+}
+function clearActivityFilter() {
+  $('activity_date_from').value = '';
+  $('activity_date_to').value = '';
+  refreshActivity();
+}
+
+// 管理员：查询筛选任意账户的收支明细（复用本体 view_all_account_data）
+let adminDetails = null;
+async function doQueryDetails() {
+  try {
+    const name = assertOwner($('details_owner').value.trim());
+    const d = await call('view_all_account_data', { account_login_name: name });
+    adminDetails = d.activity;
+    $('details_owner_hint').textContent = `已加载 ${name} 的收支明细日志`;
+    $('details_card').hidden = false;
+    renderAdminDetails();
+    toast(`已加载 ${name} 的明细`, true);
+  } catch (e) { notify(e); }
+}
+function renderAdminDetails() {
+  if (!adminDetails) return;
+  const from = $('details_date_from').value;
+  const to = $('details_date_to').value;
+  const tab = activeDetailsTab;
+  const title = tab === 'all' ? '收支明细' : `${DETAIL_DEFS[tab].label}明细`;
+  renderDetailInto($('details_tables'), detailRows(adminDetails, tab, from, to), title);
+}
+function clearDetailsFilter() {
+  $('details_date_from').value = '';
+  $('details_date_to').value = '';
+  renderAdminDetails();
 }
 
 // ---------- 个人业务 ----------
@@ -228,19 +288,6 @@ async function doWithdraw() {
     });
     $('withdraw_fund_amount').value = '';
     toast('取款成功', true);
-  } catch (e) { notify(e); }
-}
-async function doExpense() {
-  try {
-    const owner = assertOwner($('expense_owner').value.trim());
-    const at = $('expense_occurred_at').value;
-    await call('record_expense', {
-      expense_record_owner_account: owner,
-      expense_record_amount: Number($('expense_amount').value),
-      ...(at ? { expense_record_occurred_at: new Date(at).toISOString() } : {}),
-    });
-    $('expense_amount').value = ''; $('expense_occurred_at').value = '';
-    toast('支出已记录', true);
   } catch (e) { notify(e); }
 }
 async function doEstimate() {
@@ -354,6 +401,19 @@ document.querySelectorAll('#activity_tabs button').forEach(b => {
     document.querySelectorAll('#activity_tabs button').forEach(x => x.classList.toggle('active', x === b));
     refreshActivity();
   };
+});
+document.querySelectorAll('#activity_date_from, #activity_date_to').forEach(el => {
+  el.onchange = () => refreshActivity();
+});
+document.querySelectorAll('#details_tabs button').forEach(b => {
+  b.onclick = () => {
+    activeDetailsTab = b.dataset.tab;
+    document.querySelectorAll('#details_tabs button').forEach(x => x.classList.toggle('active', x === b));
+    renderAdminDetails();
+  };
+});
+document.querySelectorAll('#details_date_from, #details_date_to').forEach(el => {
+  el.onchange = () => renderAdminDetails();
 });
 document.querySelectorAll('.mode-switch button').forEach(b => {
   b.onclick = () => {

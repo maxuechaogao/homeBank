@@ -23,13 +23,19 @@ ipc.register(db);
 
 // 源码级断言：个人页面集合不含存款
 const rsrc = fs.readFileSync(path.join(__dirname, '../src/renderer/renderer.js'), 'utf8');
+const hsrc = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8');
 const personalBlock = rsrc.match(/personal:\s*\[([^\]]+)\]/)[1];
 const adminBlock = rsrc.match(/admin:\s*\[([^\]]+)\]/)[1];
 console.log('[SRC] personal 含 deposit_fund:', /deposit_fund/.test(personalBlock), '(期望 false)');
 console.log('[SRC] admin 含 deposit_fund:', /deposit_fund/.test(adminBlock), '(期望 true)');
+// 本体 v1.4.0：记支出移除，收支明细查询筛选
+console.log('[SRC] personal 含 record_expense:', /record_expense/.test(personalBlock), '(期望 false)');
+console.log('[SRC] admin 含 record_expense:', /record_expense/.test(adminBlock), '(期望 false)');
+console.log('[SRC] admin 含 transaction_details:', /transaction_details/.test(adminBlock), '(期望 true)');
+console.log('[SRC] 无 doExpense 函数:', !/function doExpense/.test(rsrc), '(期望 true)');
+console.log('[SRC] 记支出页面已删除:', !/page-record_expense/.test(hsrc || ''), '(期望 true)');
 // 自动结算断言
 console.log('[SRC] settle 标签为自动结算:', /settle_yield_cycle:\s*\['自动结算'/.test(rsrc), '(期望 true)');
-const hsrc = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8');
 console.log('[SRC] 自动结算说明卡:', /已开启自动结算/.test(hsrc), '(期望 true)');
 console.log('[SRC] 按存款日期说明:', /从存款日期起算/.test(hsrc), '(期望 true)');
 const psrc = fs.readFileSync(path.join(__dirname, '../src/preload/preload.js'), 'utf8');
@@ -53,6 +59,10 @@ app.whenReady().then(async () => {
     hasAutoSettleListener: typeof window.familyBankApi?.onYieldSettlementCompleted === 'function',
     autoCardText: document.querySelector('#page-settle_yield_cycle .info-card')?.innerText?.slice(0, 40) || null,
     settleNavLabel: [...document.querySelectorAll('.nav-item')].find(n => /自动结算/.test(n.innerText))?.innerText || null,
+    detailNavLabel: [...document.querySelectorAll('.nav-item')].find(n => /收支明细/.test(n.innerText))?.innerText || null,
+    hasExpenseTab: [...document.querySelectorAll('.tabs button')].some(b => b.dataset.tab === 'expense'),
+    hasAllTab: [...document.querySelectorAll('.tabs button')].some(b => b.dataset.tab === 'all'),
+    hasFilterBar: !!document.querySelector('#activity_filter'),
     activePage: document.querySelector('.page.active')?.id || null,
     nav: [...document.querySelectorAll('nav .nav-item')].map(b => b.dataset.page),
     version: document.getElementById('version')?.textContent,

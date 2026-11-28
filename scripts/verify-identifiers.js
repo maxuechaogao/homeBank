@@ -49,7 +49,7 @@ for (const a of ['amount', 'total_amount', 'token', 'password', 'name']) {
 console.log('=== 一致性校验报告 ===');
 console.log('本体版本:', onto.version);
 console.log('检查文件数:', files.length);
-console.log('服务覆盖 14 action:', missing.length === 0 && extra.length === 0 ? 'OK' : `缺失:${missing} 多余:${extra}`);
+console.log(`服务覆盖 ${onto.sets.action.size} action:`, missing.length === 0 && extra.length === 0 ? 'OK' : `缺失:${missing} 多余:${extra}`);
 console.log('本体代理引用数:', proxyRefs.length, '非法:', invalidProxy.length ? invalidProxy : '无');
 console.log('数据库列数:', columnNames.length, '非本体列:', invalidColumns.length ? invalidColumns : '无');
 console.log('裸别名:', bareAlias.length ? bareAlias : '无');

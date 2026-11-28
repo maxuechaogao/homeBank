@@ -66,7 +66,7 @@ t('权限：管理员不可在电视端查看账户 (deny)', () => {
   assert.equal(d.allowed, false);
 });
 
-// 4. 存款/取款/支出
+// 4. 存款/取款
 t('deposit_fund 存款并起算周期', () => {
   const r = S.deposit_fund({ deposit_record_owner_account: '张三', deposit_record_amount: 1000 });
   assert.ok(r.deposit_record_id);
@@ -84,10 +84,17 @@ t('withdraw_fund 取款成功', () => {
   const acct = db.prepare('SELECT account_principal_total FROM account WHERE account_login_name = ?').get('张三');
   assert.equal(acct.account_principal_total, 900);
 });
-t('record_expense 记录支出减少总额', () => {
-  S.record_expense({ expense_record_owner_account: '张三', expense_record_amount: 50 });
-  const acct = db.prepare('SELECT account_principal_total FROM account WHERE account_login_name = ?').get('张三');
-  assert.equal(acct.account_principal_total, 850);
+t('本体 v1.4.0 已移除 record_expense 动作与 expense_record 对象', () => {
+  assert.equal(onto.sets.action.has('record_expense'), false);
+  assert.equal(S.record_expense, undefined);
+  assert.equal(db.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name='expense_record'`).get(), undefined);
+});
+t('view_account_activity 收支明细只含存款/取款/收益结算三类', () => {
+  const v = S.view_account_activity({ account_login_name: '张三' });
+  assert.ok(Array.isArray(v.deposit_record));
+  assert.ok(Array.isArray(v.withdrawal_record));
+  assert.ok(Array.isArray(v.yield_settlement_record));
+  assert.equal(v.expense_record, undefined);
 });
 
 // 5. 收益预估（完整周期、复利）
@@ -95,8 +102,8 @@ t('estimate_yield 只计完整周期', () => {
   const r = S.estimate_yield({ account_login_name: '张三', yield_estimation_target_days: 7 });
   // 默认周期 3 天 → floor(7/3)=2
   assert.equal(r.yield_estimation_result_cycle_count, 2);
-  // 本金 850, 10% 两期复利: 85 + 93.5 = 178.5
-  assert.equal(r.yield_estimation_result_extra_amount, 178.5);
+  // 本金 900, 10% 两期复利: 90 + 99 = 189
+  assert.equal(r.yield_estimation_result_extra_amount, 189);
 });
 t('estimate_yield 天数范围校验', () => {
   assert.throws(() => S.estimate_yield({ account_login_name: '张三', yield_estimation_target_days: 0 }), /目标天数/);
