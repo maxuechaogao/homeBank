@@ -43,8 +43,17 @@ t('login_personal 密码错误被拒', () => {
 });
 
 // 3. 权限矩阵
-t('权限：个人在 Web 可存款', () => {
+t('权限：个人在 Web 不可存款 (deny)', () => {
   const d = auth.authorize(personalSession.session_credential_token, onto.CTX.access_context_personal_web, onto.A.deposit_fund);
+  assert.equal(d.allowed, false);
+});
+t('权限：个人在电视端不可存款 (deny)', () => {
+  const d = auth.authorize(personalSession.session_credential_token, onto.CTX.access_context_personal_tv, onto.A.deposit_fund);
+  assert.equal(d.allowed, false);
+});
+t('权限：管理员在 Web 可办理存款', () => {
+  const adminSession = S.login_administrator({ administrator_credential_password: '000000' });
+  const d = auth.authorize(adminSession.session_credential_token, onto.CTX.access_context_admin_web, onto.A.deposit_fund);
   assert.equal(d.allowed, true);
 });
 t('权限：个人不可修改收益配置 (deny)', () => {
