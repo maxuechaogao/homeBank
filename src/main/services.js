@@ -34,6 +34,12 @@ function getConfiguration() {
 function getAccount(accountLoginName) {
   return db.prepare(`SELECT * FROM account WHERE account_login_name = ?`).get(accountLoginName);
 }
+function normalizeRemark(rawValue, fieldId) {
+  const field = onto.getField(fieldId);
+  const text = rawValue === undefined || rawValue === null ? '' : String(rawValue).trim();
+  assertRule(R.rule_transaction_remark_optional, text.length <= (field.max_length || 200), '备注不得超过 200 字');
+  return text;
+}
 
 // ---------- 1. open_account ----------
 function open_account({ account_login_name, account_password }) {
@@ -86,21 +92,23 @@ function login_administrator({ administrator_credential_password }) {
 }
 
 // ---------- 3. deposit_fund ----------
-function deposit_fund({ deposit_record_owner_account, deposit_record_amount, session_credential_token }) {
+function deposit_fund({ deposit_record_owner_account, deposit_record_amount, deposit_record_remark }) {
   assertRule(R.rule_illegal_value_rejected, deposit_record_amount > 0, '存款金额必须 > 0');
   const acct = getAccount(deposit_record_owner_account);
   assertRule(R.rule_personal_login_credential, !!acct, '账户不存在');
   const id = newId('deposit_record');
   const created = now();
-  db.exec(`INSERT INTO deposit_record (deposit_record_id, deposit_record_amount, deposit_record_created_at, deposit_record_owner_account)
-    VALUES (?, ?, ?, ?)`, [id, deposit_record_amount, created, deposit_record_owner_account]);
+  const remark = normalizeRemark(deposit_record_remark, F.deposit_record_remark);
+  db.exec(`INSERT INTO deposit_record (deposit_record_id, deposit_record_amount, deposit_record_created_at, deposit_record_owner_account, deposit_record_remark)
+    VALUES (?, ?, ?, ?, ?)`, [id, deposit_record_amount, created, deposit_record_owner_account, remark]);
   assertRule(R.rule_deposit_accumulates_total, true);
   db.exec(`UPDATE account SET account_principal_total = account_principal_total + ? WHERE account_login_name = ?`,
     [deposit_record_amount, deposit_record_owner_account]);
   // 存款触发新周期起算（rule_yield_cycle_settlement 起点）
   ensureActiveCycle(deposit_record_owner_account, created);
   logEvent(E.deposit_recorded_event, ROLE.role_personal_account_holder);
-  return { deposit_record_id: id, deposit_record_amount, deposit_record_created_at: created, deposit_record_owner_account };
+  return { deposit_record_id: id, deposit_record_amount, deposit_record_created_at: created, deposit_record_owner_account,
+    deposit_record_remark: remark };
 }
 
 function ensureActiveCycle(accountLoginName, startedAt) {
@@ -116,18 +124,20 @@ function ensureActiveCycle(accountLoginName, startedAt) {
 }
 
 // ---------- 4. withdraw_fund ----------
-function withdraw_fund({ withdrawal_record_owner_account, withdrawal_record_amount }) {
+function withdraw_fund({ withdrawal_record_owner_account, withdrawal_record_amount, withdrawal_record_remark }) {
   assertRule(R.rule_illegal_value_rejected, withdrawal_record_amount > 0, '取款金额必须 > 0');
   const acct = getAccount(withdrawal_record_owner_account);
   assertRule(R.rule_withdrawal_reduces_total, !!acct && withdrawal_record_amount <= acct.account_principal_total, '取款金额超出本金总额');
   const id = newId('withdrawal_record');
   const created = now();
-  db.exec(`INSERT INTO withdrawal_record (withdrawal_record_id, withdrawal_record_amount, withdrawal_record_created_at, withdrawal_record_owner_account)
-    VALUES (?, ?, ?, ?)`, [id, withdrawal_record_amount, created, withdrawal_record_owner_account]);
+  const remark = normalizeRemark(withdrawal_record_remark, F.withdrawal_record_remark);
+  db.exec(`INSERT INTO withdrawal_record (withdrawal_record_id, withdrawal_record_amount, withdrawal_record_created_at, withdrawal_record_owner_account, withdrawal_record_remark)
+    VALUES (?, ?, ?, ?, ?)`, [id, withdrawal_record_amount, created, withdrawal_record_owner_account, remark]);
   db.exec(`UPDATE account SET account_principal_total = account_principal_total - ? WHERE account_login_name = ?`,
     [withdrawal_record_amount, withdrawal_record_owner_account]);
   logEvent(E.withdrawal_recorded_event, ROLE.role_personal_account_holder);
-  return { withdrawal_record_id: id, withdrawal_record_amount, withdrawal_record_created_at: created, withdrawal_record_owner_account };
+  return { withdrawal_record_id: id, withdrawal_record_amount, withdrawal_record_created_at: created, withdrawal_record_owner_account,
+    withdrawal_record_remark: remark };
 }
 
 // ---------- 5. view_account_activity ----------
@@ -162,13 +172,22 @@ function view_account_activity({ account_login_name }) {
     account_cycle_progress: round5(progress),
     deposit_record: list('deposit_record').map(r => ({
       deposit_record_amount: r.deposit_record_amount, deposit_record_created_at: r.deposit_record_created_at,
+      deposit_record_remark: r.deposit_record_remark,
     })),
     withdrawal_record: list('withdrawal_record').map(r => ({
       withdrawal_record_amount: r.withdrawal_record_amount, withdrawal_record_created_at: r.withdrawal_record_created_at,
+      withdrawal_record_remark: r.withdrawal_record_remark,
     })),
     yield_settlement_record: db.prepare(`SELECT yield_settlement_record_amount, yield_settlement_record_settled_at
       FROM yield_settlement_record WHERE yield_settlement_record_owner_account = ? ORDER BY rowid`).all(account_login_name),
   };
+}
+
+// ---------- 6b. view_yield_configuration ----------
+function view_yield_configuration() {
+  const cfg = getConfiguration();
+  assertRule(R.rule_yield_configuration_active, !!cfg, '当前无生效的收益配置');
+  return cfg;
 }
 
 // ---------- 7. estimate_yield ----------
@@ -316,7 +335,7 @@ function autoSettleDueCycles() {
 
 const services = {
   open_account, login_personal, login_administrator, deposit_fund, withdraw_fund,
-  view_account_activity, estimate_yield, reset_account_password,
+  view_account_activity, view_yield_configuration, estimate_yield, reset_account_password,
   update_yield_configuration, modify_account_principal_total, modify_account_yield,
   view_all_account_data, settle_yield_cycle,
 };

@@ -28,7 +28,7 @@ function register(db) {
         const result = svc.services[actionId](params);
 
         // 数据变更后提交 Git（无服务端，Git 传递）
-        const mutating = !['view_account_activity', 'estimate_yield', 'view_all_account_data'].includes(actionId);
+        const mutating = !['view_account_activity', 'view_yield_configuration', 'estimate_yield', 'view_all_account_data'].includes(actionId);
         if (mutating) sync.commitData(`${actionId}: ${new Date().toISOString()}`);
 
         return { ok: true, data: result, permission_id: decision.role };

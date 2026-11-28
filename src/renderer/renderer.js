@@ -20,14 +20,14 @@ let activeDetailsTab = 'deposit';
 const PAGES = {
   guest: ['login_personal', 'open_account', 'login_administrator'],
   personal: ['view_account_activity', 'withdraw_fund', 'estimate_yield'],
-  admin: ['view_all_account_data', 'transaction_details', 'deposit_fund', 'update_yield_configuration', 'settle_yield_cycle',
-          'withdraw_fund', 'estimate_yield'],
+  admin: ['view_all_account_data', 'transaction_details', 'deposit_fund', 'estimate_yield', 'settle_yield_cycle',
+          'withdraw_fund'],
 };
 const LABELS = {
   login_personal: ['个人登录', 'i-users'], open_account: ['开户', 'i-users'], login_administrator: ['管理员登录', 'i-cog'],
   view_account_activity: ['账户总览', 'i-home'], deposit_fund: ['办理存款', 'i-in'], withdraw_fund: ['取款', 'i-out'],
   estimate_yield: ['收益预估', 'i-chart'], view_all_account_data: ['账户管理', 'i-users'],
-  update_yield_configuration: ['收益配置', 'i-cog'], settle_yield_cycle: ['自动结算', 'i-refresh'],
+  settle_yield_cycle: ['自动结算', 'i-refresh'],
   transaction_details: ['收支明细', 'i-note'],
 };
 const GROUPS = { guest: '账户入口', personal: '我的账户', admin: '管理后台' };
@@ -66,7 +66,8 @@ function renderNav() {
   }
   nav.innerHTML += `<div class="nav-group">${GROUPS[role]}</div>`;
   for (const p of pages) {
-    const [label, icon] = LABELS[p] || [p, 'i-info'];
+    const [baseLabel, icon] = LABELS[p] || [p, 'i-info'];
+    const label = p === 'estimate_yield' && role === 'admin' ? '收益与配置' : baseLabel;
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'nav-item';
@@ -94,10 +95,11 @@ function showPage(actionId) {
     refreshActivity();
     activityTimer = setInterval(refreshActivity, 1000);
   }
+  if (actionId === 'estimate_yield') refreshYieldConfig();
   // 预填归属账户（管理员登录时无个人账户，留空由管理员指定）
   const owner = session.session_credential_owner_account;
   if (owner) {
-    ['withdraw_fund_owner', 'expense_owner', 'estimate_owner', 'settle_owner'].forEach(id => {
+    ['withdraw_fund_owner', 'estimate_owner', 'settle_owner'].forEach(id => {
       if ($(id) && !$(id).value) $(id).value = owner;
     });
   }
@@ -204,10 +206,18 @@ async function refreshActivity() {
 }
 // 收支明细日志：三类系统自动记录（存款 / 取款 / 收益结算）
 const DETAIL_DEFS = {
-  deposit: { label: '存款', amount_field: 'deposit_record_amount', time_field: 'deposit_record_created_at', list: 'deposit_record' },
-  withdrawal: { label: '取款', amount_field: 'withdrawal_record_amount', time_field: 'withdrawal_record_created_at', list: 'withdrawal_record' },
-  yield: { label: '收益结算', amount_field: 'yield_settlement_record_amount', time_field: 'yield_settlement_record_settled_at', list: 'yield_settlement_record' },
+  deposit: { label: '存款', amount_field: 'deposit_record_amount', time_field: 'deposit_record_created_at',
+    remark_field: 'deposit_record_remark', list: 'deposit_record' },
+  withdrawal: { label: '取款', amount_field: 'withdrawal_record_amount', time_field: 'withdrawal_record_created_at',
+    remark_field: 'withdrawal_record_remark', list: 'withdrawal_record' },
+  yield: { label: '收益结算', amount_field: 'yield_settlement_record_amount', time_field: 'yield_settlement_record_settled_at',
+    remark_field: null, list: 'yield_settlement_record' },
 };
+function escapeHtml(text) {
+  return String(text == null ? '' : text).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[ch]);
+}
 function detailRows(d, tab, from, to) {
   const inRange = ts => {
     if (!ts) return false;
@@ -221,7 +231,9 @@ function detailRows(d, tab, from, to) {
     for (const r of (d[def.list] || [])) {
       if (!inRange(r[def.time_field])) continue;
       rows.push({ detail_type: def.label, detail_amount_field: def.amount_field, detail_time_field: def.time_field,
-        [def.amount_field]: r[def.amount_field], [def.time_field]: r[def.time_field] });
+        detail_remark_field: def.remark_field,
+        [def.amount_field]: r[def.amount_field], [def.time_field]: r[def.time_field],
+        ...(def.remark_field ? { [def.remark_field]: r[def.remark_field] || '' } : {}) });
     }
   }
   rows.sort((a, b) => String(b[b.detail_time_field]).localeCompare(String(a[a.detail_time_field])));
@@ -234,9 +246,10 @@ function renderDetailInto(host, rows, title) {
   }
   const body = rows.map(r => {
     const ts = r[r.detail_time_field];
-    return `<tr><td>${r.detail_type}</td><td>${fmt(r[r.detail_amount_field])}</td><td>${ts ? new Date(ts).toLocaleString('zh-CN') : '—'}</td></tr>`;
+    const remark = r.detail_remark_field ? (r[r.detail_remark_field] || '—') : '—';
+    return `<tr><td>${escapeHtml(r.detail_type)}</td><td>${fmt(r[r.detail_amount_field])}</td><td>${ts ? new Date(ts).toLocaleString('zh-CN') : '—'}</td><td>${escapeHtml(remark)}</td></tr>`;
   }).join('');
-  host.innerHTML = `<div class="records-body"><table><thead><tr><th>类型</th><th>金额（元）</th><th>时间</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  host.innerHTML = `<div class="records-body"><table><thead><tr><th>类型</th><th>金额（元）</th><th>时间</th><th>备注</th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function renderTables(d) {
   const from = $('activity_date_from').value;
@@ -285,10 +298,35 @@ async function doWithdraw() {
     await call('withdraw_fund', {
       withdrawal_record_owner_account: owner,
       withdrawal_record_amount: Number($('withdraw_fund_amount').value),
+      withdrawal_record_remark: $('withdraw_fund_remark').value,
     });
     $('withdraw_fund_amount').value = '';
+    $('withdraw_fund_remark').value = '';
     toast('取款成功', true);
   } catch (e) { notify(e); }
+}
+// 收益页面初始化：读取当前生效配置；配置表单仅管理员可见，个人端只读
+async function refreshYieldConfig() {
+  const isAdmin = currentRole() === 'admin';
+  $('yield_config_card').hidden = !isAdmin;
+  $('yield_page_title').textContent = isAdmin ? '收益与配置' : '收益预估';
+  $('yield_page_subtitle').textContent = isAdmin
+    ? '查看当前生效配置、修改规则并预估未来完整周期收益'
+    : '查看当前生效规则，预估未来完整周期的额外收益';
+  try {
+    const cfg = await call('view_yield_configuration', {});
+    $('active_cycle_days').textContent = `${Number(cfg.yield_configuration_cycle_days)} 天`;
+    $('active_rate_percent').textContent = `${Number(cfg.yield_configuration_rate_percent)}%`;
+    const ts = cfg.yield_configuration_updated_at;
+    $('active_config_updated').textContent = `最近更新：${ts ? new Date(ts).toLocaleString('zh-CN') : '—'}`;
+    if (isAdmin) {
+      $('config_cycle_days').value = cfg.yield_configuration_cycle_days;
+      $('config_rate_percent').value = cfg.yield_configuration_rate_percent;
+    }
+  } catch (e) {
+    $('active_config_updated').textContent = '当前配置读取失败';
+    notify(e);
+  }
 }
 async function doEstimate() {
   try {
@@ -322,8 +360,10 @@ async function doDeposit() {
     await call('deposit_fund', {
       deposit_record_owner_account: owner,
       deposit_record_amount: Number($('deposit_fund_amount').value),
+      deposit_record_remark: $('deposit_fund_remark').value,
     });
     $('deposit_fund_amount').value = '';
+    $('deposit_fund_remark').value = '';
     toast(`存款成功，已存入 ${owner}`, true);
     previewDepositAccount();
   } catch (e) { notify(e); }
@@ -375,6 +415,7 @@ async function doConfig() {
       yield_configuration_cycle_days: Number($('config_cycle_days').value),
       yield_configuration_rate_percent: Number($('config_rate_percent').value),
     });
+    await refreshYieldConfig();
     toast('配置已保存，按新规则结算', true);
   } catch (e) { notify(e); }
 }

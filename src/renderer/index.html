@@ -229,6 +229,10 @@
           <label for="withdraw_fund_amount">取款金额</label>
           <div class="input-affix"><input id="withdraw_fund_amount" data-field="withdrawal_record_amount" type="number" step="0.00001" min="0.00001" placeholder="0.00000"><span>元</span></div>
         </div>
+        <div class="field">
+          <label for="withdraw_fund_remark">备注（可选）</label>
+          <input id="withdraw_fund_remark" data-field="withdrawal_record_remark" maxlength="200" placeholder="例如：日常开销">
+        </div>
         <div class="form-actions">
           <button type="button" class="btn btn-primary" onclick="doWithdraw()">确认取款</button>
           <button type="button" class="btn btn-ghost" onclick="showPage('view_account_activity')">返回总览</button>
@@ -236,13 +240,53 @@
       </div>
     </section>
 
-    <!-- ============ 个人：记支出 ============ -->
-    <!-- ============ 个人：收益预估 ============ -->
+    <!-- ============ 收益：当前生效配置 + 预估同页（配置表单仅管理员可见） ============ -->
     <section class="page" id="page-estimate_yield">
       <div class="page-head">
-        <div><h1>收益预估</h1><p class="subtitle">看看再存一段时间，能多赚多少钱</p></div>
+        <div>
+          <h1 id="yield_page_title">收益预估</h1>
+          <p class="subtitle" id="yield_page_subtitle">查看当前生效规则，预估未来完整周期的额外收益</p>
+        </div>
       </div>
+
+      <div class="info-card">
+        <div class="info-icon">当前</div>
+        <div class="info-body">
+          <h3>当前生效配置</h3>
+          <div class="result-grid" style="margin-top:10px">
+            <div><span>周期天数</span><b id="active_cycle_days">—</b></div>
+            <div><span>收益百分比</span><b id="active_rate_percent">—</b></div>
+          </div>
+          <p id="active_config_updated" style="margin-top:12px">正在读取当前配置…</p>
+        </div>
+      </div>
+
+      <div class="form-card" id="yield_config_card" hidden>
+        <div class="form-card-head">
+          <h3>修改收益配置</h3>
+          <p class="hint">仅管理员可修改；保存后立即生效，已存存款按新规则结算</p>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label for="config_cycle_days">周期天数</label>
+            <div class="input-affix"><input id="config_cycle_days" data-field="yield_configuration_cycle_days" type="number" step="1" min="1" placeholder="例如 3"><span>天</span></div>
+          </div>
+          <div class="field">
+            <label for="config_rate_percent">收益百分比</label>
+            <div class="input-affix"><input id="config_rate_percent" data-field="yield_configuration_rate_percent" type="number" step="0.00001" min="0" placeholder="例如 10"><span>%</span></div>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-primary" onclick="doConfig()">保存配置</button>
+        </div>
+        <p class="form-note">每满 n 天按当前本金总额 × x% 结算额外收益，下一周期滚入本金形成复利。</p>
+      </div>
+
       <div class="form-card">
+        <div class="form-card-head">
+          <h3>收益预估</h3>
+          <p class="hint">只统计满足完整周期的部分，结果不保存</p>
+        </div>
         <div class="field">
           <label for="estimate_owner">归属账户</label>
           <input id="estimate_owner" data-field="account_login_name" placeholder="姓名（账号）">
@@ -255,7 +299,7 @@
         </div>
         <div class="form-actions">
           <button type="button" class="btn btn-primary" onclick="doEstimate()">开始预估</button>
-          <button type="button" class="btn btn-ghost" onclick="showPage('view_account_activity')">返回总览</button>
+          <button type="button" class="btn btn-ghost" onclick="showPage(currentRole() === 'admin' ? 'view_all_account_data' : 'view_account_activity')">返回</button>
         </div>
       </div>
       <div class="result-card" id="estimate_result" hidden>
@@ -285,6 +329,10 @@
         <div class="field">
           <label for="deposit_fund_amount">存款金额</label>
           <div class="input-affix"><input id="deposit_fund_amount" data-field="deposit_record_amount" type="number" step="0.00001" min="0.00001" placeholder="0.00000"><span>元</span></div>
+        </div>
+        <div class="field">
+          <label for="deposit_fund_remark">备注（可选）</label>
+          <input id="deposit_fund_remark" data-field="deposit_record_remark" maxlength="200" placeholder="例如：春节红包">
         </div>
         <div class="form-actions">
           <button type="button" class="btn btn-primary" onclick="doDeposit()">确认存入</button>
@@ -328,29 +376,6 @@
           <button type="button" class="btn btn-soft" onclick="doModifyYield()">保存收益</button>
           <button type="button" class="btn btn-ghost" onclick="doResetPassword()">重置密码</button>
         </div>
-      </div>
-    </section>
-
-    <!-- ============ 管理员：收益配置 ============ -->
-    <section class="page" id="page-update_yield_configuration">
-      <div class="page-head">
-        <div><h1>收益配置</h1><p class="subtitle">设置收益周期与百分比，配置变更后按新规则结算</p></div>
-      </div>
-      <div class="form-card">
-        <div class="field-grid">
-          <div class="field">
-            <label for="config_cycle_days">周期天数</label>
-            <div class="input-affix"><input id="config_cycle_days" data-field="yield_configuration_cycle_days" type="number" step="1" min="1" placeholder="例如 3"><span>天</span></div>
-          </div>
-          <div class="field">
-            <label for="config_rate_percent">收益百分比</label>
-            <div class="input-affix"><input id="config_rate_percent" data-field="yield_configuration_rate_percent" type="number" step="0.00001" min="0" placeholder="例如 10"><span>%</span></div>
-          </div>
-        </div>
-        <div class="form-actions">
-          <button type="button" class="btn btn-primary" onclick="doConfig()">保存配置</button>
-        </div>
-        <p class="form-note">每满 n 天按当前本金总额 × x% 结算额外收益，下一周期滚入本金形成复利。</p>
       </div>
     </section>
 

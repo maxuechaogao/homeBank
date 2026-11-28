@@ -177,6 +177,60 @@ t('view_account_activity 5 位小数展示', () => {
   assert.ok(decimals.length <= 5);
 });
 
+// 10. 当前生效配置只读查看
+t('view_yield_configuration 返回当前生效配置', () => {
+  const cfg = S.view_yield_configuration();
+  assert.equal(cfg.yield_configuration_id, 'yield_configuration_global');
+  assert.ok(cfg.yield_configuration_cycle_days >= 1);
+  assert.ok(cfg.yield_configuration_rate_percent > 0);
+  assert.ok(cfg.yield_configuration_updated_at);
+});
+t('权限：个人 Web/电视端可只读查看配置，管理员 Web 亦可', () => {
+  assert.equal(auth.authorize(personalSession.session_credential_token, onto.CTX.access_context_personal_web, onto.A.view_yield_configuration).allowed, true);
+  assert.equal(auth.authorize(personalSession.session_credential_token, onto.CTX.access_context_personal_tv, onto.A.view_yield_configuration).allowed, true);
+  const adminSession = S.login_administrator({ administrator_credential_password: '000000' });
+  assert.equal(auth.authorize(adminSession.session_credential_token, onto.CTX.access_context_admin_web, onto.A.view_yield_configuration).allowed, true);
+});
+
+// 11. 存取款备注
+t('存取款备注持久化并出现在收支明细', () => {
+  const dep = S.deposit_fund({ deposit_record_owner_account: '张三', deposit_record_amount: 1, deposit_record_remark: '  春节红包  ' });
+  assert.equal(dep.deposit_record_remark, '春节红包');
+  const wd = S.withdraw_fund({ withdrawal_record_owner_account: '张三', withdrawal_record_amount: 1, withdrawal_record_remark: '买零食' });
+  assert.equal(wd.withdrawal_record_remark, '买零食');
+  const v = S.view_account_activity({ account_login_name: '张三' });
+  assert.ok(v.deposit_record.some(r => r.deposit_record_remark === '春节红包'));
+  assert.ok(v.withdrawal_record.some(r => r.withdrawal_record_remark === '买零食'));
+});
+t('备注超过 200 字被拒 rule_transaction_remark_optional', () => {
+  assert.throws(() => S.deposit_fund({
+    deposit_record_owner_account: '张三', deposit_record_amount: 1, deposit_record_remark: 'x'.repeat(201),
+  }), /备注不得超过 200 字/);
+});
+
+// 12. 旧库迁移与前端页面结构
+t('旧库自动补齐本体新增的备注列', () => {
+  const legacyPath = path.join(dbmod.DATA_DIR, 'legacy-family-bank.db');
+  if (fs.existsSync(legacyPath)) fs.unlinkSync(legacyPath);
+  const legacy = new DatabaseSync(legacyPath);
+  legacy.exec(`CREATE TABLE deposit_record (
+    deposit_record_id TEXT PRIMARY KEY, deposit_record_amount NUMERIC,
+    deposit_record_created_at TEXT, deposit_record_owner_account TEXT)`);
+  dbmod.initialize(legacy);
+  const cols = legacy.prepare('PRAGMA table_info(deposit_record)').all().map(r => r.name);
+  assert.ok(cols.includes('deposit_record_remark'));
+  legacy.close();
+  fs.unlinkSync(legacyPath);
+});
+t('收益预估与配置同页，个人端无配置入口', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../src/renderer/renderer.js'), 'utf8');
+  assert.ok(html.includes('id="page-estimate_yield"') && html.includes('id="yield_config_card"'));
+  assert.equal(html.includes('id="page-update_yield_configuration"'), false);
+  assert.ok(/personal:\s*\[[^\]]*'estimate_yield'/.test(js));
+  assert.equal(/personal:\s*\[[^\]]*'update_yield_configuration'/.test(js), false);
+});
+
 console.log(`\n${pass} 项通过`);
 db.close();
 fs.unlinkSync(TEST_DB);

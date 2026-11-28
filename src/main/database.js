@@ -103,6 +103,15 @@ function initialize(db) {
   for (const name of tableNames) {
     if (!ontologyTables.has(name)) { db.exec(`DROP TABLE IF EXISTS "${name}"`); }
   }
+  // 本体新增字段：旧库自动补列（幂等）。新字段一律可空，历史数据保持 NULL。
+  for (const obj of onto.ontology.object_model.filter(o => o.persistence !== false)) {
+    const existing = db.prepare(`PRAGMA table_info(${obj.object_id})`).all().map(r => r.name);
+    for (const f of (obj.fields || [])) {
+      if (!existing.includes(f.field_id)) {
+        db.exec(`ALTER TABLE ${obj.object_id} ADD COLUMN ${f.field_id} ${sqliteType(f.type)}`);
+      }
+    }
+  }
   seedSingletons(db);
   return ddl;
 }
