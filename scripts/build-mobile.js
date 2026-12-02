@@ -10,7 +10,7 @@ const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'src', 'renderer');
 const MOBILE = path.join(ROOT, 'mobile');
 const WWW = path.join(MOBILE, 'www');
-const ONTOLOGY_PATH = path.resolve(ROOT, '..', '家庭银行系统-本体模型.yaml');
+const ONTOLOGY_PATH = path.resolve(ROOT, 'docs', '家庭银行系统-本体模型.yaml');
 
 fs.mkdirSync(WWW, { recursive: true });
 

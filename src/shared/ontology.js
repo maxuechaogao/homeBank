@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const yaml = require('js-yaml');
 
-const ONTOLOGY_PATH = path.resolve(__dirname, '../../../家庭银行系统-本体模型.yaml');
+const ONTOLOGY_PATH = path.resolve(__dirname, '../../docs/家庭银行系统-本体模型.yaml');
 
 function loadOntology() {
   const raw = fs.readFileSync(ONTOLOGY_PATH, 'utf8');
