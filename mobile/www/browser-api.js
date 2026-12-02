@@ -1,5 +1,5 @@
 /**
- * 移动端浏览器 API：与 Electron preload 暴露的接口完全同构
+ * 华为手机浏览器业务 API：数据存本机浏览器，全部标识来自本体
  * 数据独立存本机 localStorage；权限/标识/规则全部来自构建时注入的本体。
  */
 (function () {
@@ -490,7 +490,7 @@
   };
   window.familyBankApi = api;
 
-  // 每秒检查到期周期（与桌面端一致），离线期间的周期在启动时补算
+  // 每秒检查到期周期，离线期间的周期在启动时补算
   setInterval(async () => {
     try {
       await ready();

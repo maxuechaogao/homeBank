@@ -11,7 +11,7 @@ let session = {
   session_credential_owner_role: null,
   session_credential_owner_account: null,
 };
-let deviceMode = 'web';
+// 系统仅支持华为手机浏览器通过 URL 访问（单一形态），访问上下文固定为 web
 let activityTimer = null;
 let activeRecordTab = 'deposit';
 let activeDetailsTab = 'deposit';
@@ -39,7 +39,7 @@ function currentRole() {
 }
 function accessContextId() {
   if (currentRole() === 'admin') return 'admin_web';
-  return deviceMode === 'tv' ? 'personal_tv' : 'personal_web';
+  return 'personal_web';
 }
 // 登录类动作在本体中授权于"目标场景"
 function contextForAction(actionId) {
@@ -47,11 +47,6 @@ function contextForAction(actionId) {
   return accessContextId();
 }
 function pageSet(role) {
-  if (deviceMode === 'tv') {
-    if (role === 'guest') return ['login_personal'];
-    if (role === 'admin') return [];
-    return PAGES.personal;
-  }
   return PAGES[role];
 }
 
@@ -61,7 +56,7 @@ function renderNav() {
   const nav = $('nav');
   nav.innerHTML = '';
   if (!pages.length) {
-    nav.innerHTML = '<div class="nav-group">提示</div><div class="nav-item">管理后台不支持电视端，请切换到电脑端</div>';
+    nav.innerHTML = '<div class="nav-group">提示</div><div class="nav-item">暂无可用功能</div>';
     return;
   }
   nav.innerHTML += `<div class="nav-group">${GROUPS[role]}</div>`;
@@ -456,27 +451,7 @@ document.querySelectorAll('#details_tabs button').forEach(b => {
 document.querySelectorAll('#details_date_from, #details_date_to').forEach(el => {
   el.onchange = () => renderAdminDetails();
 });
-document.querySelectorAll('.mode-switch button').forEach(b => {
-  b.onclick = () => {
-    deviceMode = b.dataset.mode;
-    document.querySelectorAll('.mode-switch button').forEach(x => x.classList.toggle('active', x === b));
-    document.body.classList.toggle('tv', deviceMode === 'tv');
-    renderNav();
-    showPage(currentRole() === 'guest' ? 'login_personal' : currentRole() === 'admin' ? 'view_all_account_data' : 'view_account_activity');
-  };
-});
 $('logoutBtn').onclick = clearSession;
-
-// TV 遥控器：方向键移动焦点
-document.addEventListener('keydown', e => {
-  if (deviceMode !== 'tv') return;
-  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
-  const focusables = [...document.querySelectorAll('nav .nav-item:not([disabled]), .page.active input, .page.active button')];
-  const i = focusables.indexOf(document.activeElement);
-  const next = e.key === 'ArrowDown' || e.key === 'ArrowRight'
-    ? Math.min(i + 1, focusables.length - 1) : Math.max(i - 1, 0);
-  if (focusables[next]) { e.preventDefault(); focusables[next].focus(); }
-});
 
 (async function init() {
   try {

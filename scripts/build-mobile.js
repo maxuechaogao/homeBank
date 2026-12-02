@@ -1,5 +1,5 @@
 /**
- * 构建安卓端 Web 包：复用桌面渲染层 + 本体数据 + 浏览器版业务 API
+ * 构建华为手机浏览器 Web 包：渲染层 + 本体数据 + 浏览器版业务 API
  * 产物：mobile/www（Capacitor webDir）
  */
 const fs = require('node:fs');
